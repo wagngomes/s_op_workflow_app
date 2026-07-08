@@ -1,5 +1,26 @@
+﻿# Dependencias
 node_modules/
-dist/   
 
+# Build
+dist/
+
+# Variaveis de ambiente
 .env
+.env.local
+.env.*.local
 
+# TypeScript
+*.tsbuildinfo
+
+# Prisma client gerado
+src/generated/
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# OS
+.DS_Store
+Thumbs.db
