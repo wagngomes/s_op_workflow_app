@@ -1,0 +1,18 @@
+# Fila
+pika==1.3.2
+
+# Banco
+psycopg2-binary==2.9.10
+
+# Object storage
+boto3==1.35.0
+
+# Forecast (Etapa 4 — sem tensorflow/torch/mxnet)
+AutoTS==0.6.17
+
+# Serialização
+pandas==2.2.3
+pyarrow==18.1.0
+
+# Utilitários
+python-dotenv==1.0.1

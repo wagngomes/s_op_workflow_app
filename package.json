@@ -1,0 +1,13 @@
+{
+  "name": "sop-workflow",
+  "private": true,
+  "scripts": {
+    "dev:front": "pnpm --filter front dev",
+    "dev:api": "pnpm --filter api_node dev",
+    "contracts:generate": "pnpm --filter contracts generate",
+    "contracts:test": "pnpm --filter contracts test"
+  },
+  "devDependencies": {
+    "typescript": "^5.5.0"
+  }
+}

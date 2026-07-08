@@ -1,0 +1,39 @@
+name: API Node
+
+on:
+  push:
+    paths:
+      - 'api_node/**'
+      - 'shared/**'
+  pull_request:
+    paths:
+      - 'api_node/**'
+      - 'shared/**'
+
+jobs:
+  build:
+    name: Type-check & build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm --filter api_node install
+
+      - name: Generate Prisma client
+        run: pnpm --filter api_node db:generate
+
+      - name: Type-check
+        run: pnpm --filter api_node exec tsc --noEmit
+
+      - name: Build
+        run: pnpm --filter api_node build

@@ -1,0 +1,74 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --background: #ffffff;
+    --foreground: #1a2b38;
+    --card: #ffffff;
+    --card-foreground: #1a2b38;
+    --popover: #ffffff;
+    --popover-foreground: #1a2b38;
+    --primary: #16455C;
+    --primary-foreground: #ffffff;
+    --secondary: #7FD9CD;
+    --secondary-foreground: #16455C;
+    --muted: #f5f5f5;
+    --muted-foreground: #6b7280;
+    --accent: #7FD9CD;
+    --accent-foreground: #16455C;
+    --destructive: #ef4444;
+    --destructive-foreground: #ffffff;
+    --border: #e5e7eb;
+    --input: #e5e7eb;
+    --ring: #16455C;
+    --radius: 0.5rem;
+    --sidebar-bg: #16455C;
+    --sidebar-fg: #f0fffe;
+    --sidebar-accent: #7FD9CD;
+    --sidebar-border: #1e5570;
+  }
+
+  .dark {
+    --background: #0f1e26;
+    --foreground: #f0fffe;
+    --card: #152534;
+    --card-foreground: #f0fffe;
+    --popover: #152534;
+    --popover-foreground: #f0fffe;
+    --primary: #7FD9CD;
+    --primary-foreground: #16455C;
+    --secondary: #16455C;
+    --secondary-foreground: #f0fffe;
+    --muted: #1a2f3d;
+    --muted-foreground: #94a3b8;
+    --accent: #1e5570;
+    --accent-foreground: #f0fffe;
+    --border: #1e3a4c;
+    --input: #1e3a4c;
+    --ring: #7FD9CD;
+  }
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+  }
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #9ca3af; }
+
+/* Animations */
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fade-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes zoom-in { from { transform: scale(0.95); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes zoom-out { from { transform: scale(1); opacity: 1; } to { transform: scale(0.95); opacity: 0; } }
+@keyframes slide-in-from-right { from { transform: translateX(100%); } to { transform: translateX(0); } }
+@keyframes slide-out-to-right { from { transform: translateX(0); } to { transform: translateX(100%); } }

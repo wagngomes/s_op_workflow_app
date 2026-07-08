@@ -1,0 +1,40 @@
+# Node
+node_modules/
+dist/
+.next/
+.cache/
+*.tsbuildinfo
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+dist-info/
+
+# Env
+.env
+.env.local
+.env.*.local
+
+# Generated contracts
+contracts/generated/
+
+# Prisma
+api_node/src/generated/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Docker volumes (local bind mounts)
+.volumes/
+
+# IDE
+.vscode/
+.idea/

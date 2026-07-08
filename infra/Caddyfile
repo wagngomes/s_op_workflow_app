@@ -1,0 +1,17 @@
+# Desenvolvimento local — sem TLS
+# Em produção substituir pelos domínios reais com TLS automático
+
+:80 {
+    # Front-end
+    handle /* {
+        reverse_proxy front:3000
+    }
+}
+
+:8080 {
+    # API Node
+    handle /api/* {
+        uri strip_prefix /api
+        reverse_proxy api_node:3001
+    }
+}

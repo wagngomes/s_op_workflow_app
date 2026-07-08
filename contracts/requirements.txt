@@ -1,0 +1,2 @@
+# Geração de modelos pydantic a partir de JSON Schema
+datamodel-code-generator==0.26.4

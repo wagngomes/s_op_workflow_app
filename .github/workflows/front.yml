@@ -1,0 +1,38 @@
+name: Front
+
+on:
+  push:
+    paths:
+      - 'front/**'
+      - 'shared/**'
+  pull_request:
+    paths:
+      - 'front/**'
+      - 'shared/**'
+
+jobs:
+  build:
+    name: Type-check & build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm --filter front install
+
+      - name: Type-check
+        run: pnpm --filter front exec tsc --noEmit
+
+      - name: Build
+        run: pnpm --filter front build
+        env:
+          NEXT_PUBLIC_API_URL: http://localhost:3001

@@ -1,0 +1,58 @@
+name: Contracts
+
+on:
+  push:
+    paths:
+      - 'contracts/**'
+  pull_request:
+    paths:
+      - 'contracts/**'
+
+jobs:
+  test:
+    name: Concordance tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm --filter contracts install
+
+      - name: Generate contracts
+        run: pnpm contracts:generate
+
+      - name: Run concordance tests
+        run: pnpm contracts:test
+
+  pydantic:
+    name: Generate pydantic models
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install datamodel-code-generator
+        run: pip install -r contracts/requirements.txt
+
+      - name: Generate pydantic models
+        run: |
+          for f in contracts/schemas/*.schema.json; do
+            base=$(basename "$f" .schema.json | tr '.' '_')
+            datamodel-codegen \
+              --input "$f" \
+              --input-file-type jsonschema \
+              --output "contracts/generated/pydantic/${base}.py"
+            echo "✓ pydantic → contracts/generated/pydantic/${base}.py"
+          done

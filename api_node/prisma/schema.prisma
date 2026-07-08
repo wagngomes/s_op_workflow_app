@@ -1,0 +1,451 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─────────────────────────────────────────────
+// BETTER AUTH — tabelas gerenciadas pelo SDK
+// ─────────────────────────────────────────────
+
+model User {
+  id            String    @id
+  name          String
+  email         String    @unique
+  emailVerified Boolean   @default(false)
+  image         String?
+  createdAt     DateTime
+  updatedAt     DateTime
+
+  sessions      Session[]
+  accounts      Account[]
+
+  createdScenarios   Scenario[]          @relation("ScenarioCreator")
+  scenarioMembers    ScenarioMember[]
+  importJobs         ImportJob[]
+  uploadedFiles      Upload[]
+  triggeredForecasts ForecastJob[]
+  createdSnapshots   Snapshot[]
+  createdEvents      Event[]
+
+  @@map("users")
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime
+  updatedAt DateTime
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("sessions")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?   @db.Text
+  refreshToken          String?   @db.Text
+  idToken               String?   @db.Text
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime
+  updatedAt             DateTime
+
+  @@map("accounts")
+}
+
+model Verification {
+  id         String    @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime?
+  updatedAt  DateTime?
+
+  @@map("verifications")
+}
+
+// ─────────────────────────────────────────────
+// RBAC DINÂMICO
+// ─────────────────────────────────────────────
+
+model Role {
+  id          String           @id @default(uuid())
+  name        ScenarioRole     @unique
+  permissions RolePermission[]
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  @@map("roles")
+}
+
+model RolePermission {
+  id       String  @id @default(uuid())
+  roleId   String
+  role     Role    @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  resource String  // ex: 'forecast', 'consensus', 'upload', 'approval'
+  action   String  // ex: 'trigger', 'edit', 'approve', 'view'
+  allowed  Boolean @default(true)
+
+  @@unique([roleId, resource, action])
+  @@map("role_permissions")
+}
+
+// ─────────────────────────────────────────────
+// CADASTROS
+// ─────────────────────────────────────────────
+
+model Item {
+  id          String   @id @default(uuid())
+  code        String   @unique
+  description String?
+  family      String?
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("items")
+}
+
+model DistributionCenter {
+  id        String   @id @default(uuid())
+  code      String   @unique
+  name      String?
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  @@map("distribution_centers")
+}
+
+// ─────────────────────────────────────────────
+// CENÁRIO (= ciclo S&OP)
+// ─────────────────────────────────────────────
+
+model Scenario {
+  id             String         @id @default(uuid())
+  name           String
+  description    String?
+  status         ScenarioStatus @default(DRAFT)
+  createdById    String
+  createdBy      User           @relation("ScenarioCreator", fields: [createdById], references: [id])
+  // Configuração do AutoTS — parametrizável pelo usuário
+  forecastConfig Json           @default("{\"forecast_length\":12,\"num_validations\":3,\"drop_most_recent\":true,\"max_generations\":5}")
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  members          ScenarioMember[]
+  phases           ScenarioPhase[]
+  snapshots        Snapshot[]
+  importJobs       ImportJob[]
+  forecastJobs     ForecastJob[]
+  uploads          Upload[]
+  events           Event[]
+  proportionRatios ProportionRatio[]
+
+  @@map("scenarios")
+}
+
+model ScenarioMember {
+  id         String       @id @default(uuid())
+  scenarioId String
+  userId     String
+  role       ScenarioRole
+  scenario   Scenario     @relation(fields: [scenarioId], references: [id], onDelete: Cascade)
+  user       User         @relation(fields: [userId], references: [id])
+  createdAt  DateTime     @default(now())
+
+  @@unique([scenarioId, userId])
+  @@map("scenario_members")
+}
+
+model ScenarioPhase {
+  id         String    @id @default(uuid())
+  scenarioId String
+  phase      PhaseType
+  startsAt   DateTime
+  endsAt     DateTime
+  notifiedAt DateTime?
+  scenario   Scenario  @relation(fields: [scenarioId], references: [id], onDelete: Cascade)
+
+  @@unique([scenarioId, phase])
+  @@map("scenario_phases")
+}
+
+// ─────────────────────────────────────────────
+// SNAPSHOTS IMUTÁVEIS
+// ─────────────────────────────────────────────
+
+model Snapshot {
+  id          String         @id @default(uuid())
+  scenarioId  String
+  stage       SnapshotStage
+  status      SnapshotStatus @default(PENDING)
+  // nível em que o forecast foi calculado + método de desagregação
+  metadata    Json?
+  createdById String
+  createdAt   DateTime       @default(now())
+  scenario    Scenario       @relation(fields: [scenarioId], references: [id])
+  createdBy   User           @relation(fields: [createdById], references: [id])
+
+  @@map("snapshots")
+}
+
+// ─────────────────────────────────────────────
+// EVENTOS / REGRESSORES EXÓGENOS
+// ─────────────────────────────────────────────
+
+model Event {
+  id          String     @id @default(uuid())
+  scenarioId  String
+  type        EventType
+  scope       EventScope
+  scopeValue  String?    // nome da BU ou família quando scope != GLOBAL
+  startDate   DateTime
+  endDate     DateTime
+  magnitude   Float
+  description String?
+  createdById String
+  createdAt   DateTime   @default(now())
+  scenario    Scenario   @relation(fields: [scenarioId], references: [id])
+  createdBy   User       @relation(fields: [createdById], references: [id])
+
+  @@map("events")
+}
+
+// ─────────────────────────────────────────────
+// PROPORÇÕES DE RATEIO
+// ─────────────────────────────────────────────
+
+model ProportionRatio {
+  id           String   @id @default(uuid())
+  scenarioId   String
+  itemCode     String
+  businessUnit String
+  divisao      String
+  centro       String
+  proportion   Float    // 0.0 a 1.0 — dentro do total Cia do item
+  windowMonths Int
+  calculatedAt DateTime @default(now())
+  scenario     Scenario @relation(fields: [scenarioId], references: [id])
+
+  @@unique([scenarioId, itemCode, businessUnit, divisao, centro])
+  @@map("proportion_ratios")
+}
+
+// ─────────────────────────────────────────────
+// JOBS (idempotência)
+// ─────────────────────────────────────────────
+
+model ImportJob {
+  id             String    @id @default(uuid())
+  scenarioId     String
+  idempotencyKey String
+  fileKey        String
+  status         JobStatus @default(PENDING)
+  uploadedById   String
+  errorMessage   String?
+  startedAt      DateTime?
+  finishedAt     DateTime?
+  createdAt      DateTime  @default(now())
+  scenario       Scenario  @relation(fields: [scenarioId], references: [id])
+  uploadedBy     User      @relation(fields: [uploadedById], references: [id])
+
+  @@unique([scenarioId, idempotencyKey])
+  @@map("import_jobs")
+}
+
+model ForecastJob {
+  id             String    @id @default(uuid())
+  scenarioId     String
+  idempotencyKey String
+  status         JobStatus @default(PENDING)
+  triggeredById  String
+  errorMessage   String?
+  startedAt      DateTime?
+  finishedAt     DateTime?
+  createdAt      DateTime  @default(now())
+  scenario       Scenario  @relation(fields: [scenarioId], references: [id])
+  triggeredBy    User      @relation(fields: [triggeredById], references: [id])
+
+  runStats  ForecastRunStats?
+  itemStats ForecastItemStats[]
+
+  @@unique([scenarioId, idempotencyKey])
+  @@map("forecast_jobs")
+}
+
+// ─────────────────────────────────────────────
+// UPLOADS (idempotência por hash)
+// ─────────────────────────────────────────────
+
+model Upload {
+  id           String     @id @default(uuid())
+  scenarioId   String
+  phase        PhaseType
+  uploadType   UploadType
+  contentHash  String
+  fileKey      String
+  status       JobStatus  @default(PENDING)
+  uploadedById String
+  createdAt    DateTime   @default(now())
+  scenario     Scenario   @relation(fields: [scenarioId], references: [id])
+  uploadedBy   User       @relation(fields: [uploadedById], references: [id])
+
+  @@unique([scenarioId, phase, contentHash])
+  @@map("uploads")
+}
+
+// ─────────────────────────────────────────────
+// OUTBOX (notificações transacionais)
+// ─────────────────────────────────────────────
+
+model Outbox {
+  id         String       @id @default(uuid())
+  eventType  String
+  payload    Json
+  status     OutboxStatus @default(PENDING)
+  errorCount Int          @default(0)
+  sentAt     DateTime?
+  createdAt  DateTime     @default(now())
+
+  @@map("outbox")
+}
+
+// ─────────────────────────────────────────────
+// MÉTRICAS DO FORECAST
+// ─────────────────────────────────────────────
+
+model ForecastRunStats {
+  id                String      @id @default(uuid())
+  forecastJobId     String      @unique
+  scenarioId        String
+  totalItems        Int
+  itemsOk           Int
+  itemsFailed       Int
+  processingSeconds Float
+  forecastLength    Int
+  autotsVersion     String
+  createdAt         DateTime    @default(now())
+  forecastJob       ForecastJob @relation(fields: [forecastJobId], references: [id])
+
+  @@map("forecast_run_stats")
+}
+
+model ForecastItemStats {
+  id            String      @id @default(uuid())
+  forecastJobId String
+  scenarioId    String
+  itemCode      String
+  modelUsed     String
+  mape          Float?
+  mae           Float?
+  smape         Float?
+  seriesLength  Int
+  hadError      Boolean     @default(false)
+  errorMessage  String?
+  createdAt     DateTime    @default(now())
+  forecastJob   ForecastJob @relation(fields: [forecastJobId], references: [id])
+
+  @@unique([forecastJobId, itemCode])
+  @@map("forecast_item_stats")
+}
+
+// ─────────────────────────────────────────────
+// ENUMS
+// ─────────────────────────────────────────────
+
+enum ScenarioStatus {
+  DRAFT
+  IMPORTING
+  IMPORTED
+  FORECASTING
+  FORECASTED
+  PENDING_APPROVAL
+  COLLABORATION
+  CONSENSUS
+  APPROVED
+  PUBLISHED
+  MEASURING
+  CLOSED
+}
+
+enum ScenarioRole {
+  CREATOR
+  ANALYST
+  APPROVER
+  COLLABORATOR
+}
+
+enum PhaseType {
+  IMPORT
+  FORECAST
+  APPROVAL
+  COLLABORATION
+  CONSENSUS
+  MEETING
+  PUBLICATION
+  MEASUREMENT
+}
+
+enum SnapshotStage {
+  BASE_IMPORTED
+  BASELINE_FORECAST
+  INTERNAL_APPROVAL
+  COLLABORATION
+  CONSENSUS
+  FINAL
+  ACTUAL
+}
+
+enum SnapshotStatus {
+  PENDING
+  DONE
+  FAILED
+}
+
+enum JobStatus {
+  PENDING
+  RUNNING
+  DONE
+  FAILED
+}
+
+enum EventType {
+  TENDER
+  CAMPAIGN
+  CALENDAR
+  OTHER
+}
+
+enum EventScope {
+  GLOBAL
+  BU
+  FAMILY
+}
+
+enum UploadType {
+  HISTORY
+  REGRESSORS
+  COLLABORATION
+  CONSENSUS
+  ACTUAL
+}
+
+enum OutboxStatus {
+  PENDING
+  SENT
+  FAILED
+}

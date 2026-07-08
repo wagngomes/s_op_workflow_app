@@ -1,0 +1,29 @@
+name: Worker Python
+
+on:
+  push:
+    paths:
+      - 'worker_python/**'
+  pull_request:
+    paths:
+      - 'worker_python/**'
+
+jobs:
+  lint:
+    name: Lint & type-check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: pip install -r worker_python/requirements.txt ruff mypy
+
+      - name: Lint (ruff)
+        run: ruff check worker_python/src/
+
+      - name: Type-check (mypy)
+        run: mypy worker_python/src/ --ignore-missing-imports

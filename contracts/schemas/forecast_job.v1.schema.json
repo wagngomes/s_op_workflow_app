@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "forecast_job.v1.schema.json",
+  "title": "ForecastJob",
+  "description": "Mensagem publicada na fila de forecast para o worker Python processar",
+  "type": "object",
+  "required": ["scenario_id", "idempotency_key", "triggered_by"],
+  "additionalProperties": false,
+  "properties": {
+    "scenario_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "idempotency_key": {
+      "type": "string",
+      "minLength": 1
+    },
+    "triggered_by": {
+      "type": "string",
+      "format": "uuid",
+      "description": "ID do usuário que disparou o forecast"
+    }
+  }
+}

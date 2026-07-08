@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "import_job.v1.schema.json",
+  "title": "ImportJob",
+  "description": "Mensagem publicada na fila de import quando um arquivo de histórico é carregado",
+  "type": "object",
+  "required": ["scenario_id", "idempotency_key", "file_key", "uploaded_by"],
+  "additionalProperties": false,
+  "properties": {
+    "scenario_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "ID do cenário ao qual o import pertence"
+    },
+    "idempotency_key": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Chave de idempotência — SHA-256 do arquivo"
+    },
+    "file_key": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Chave do objeto no Garage/MinIO"
+    },
+    "uploaded_by": {
+      "type": "string",
+      "format": "uuid",
+      "description": "ID do usuário que fez o upload"
+    }
+  }
+}
