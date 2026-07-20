@@ -151,3 +151,14 @@ Configurado no RabbitMQ via `x-dead-letter-exchange` + `x-message-ttl`, sem lóg
 - `outbox` — event_type, payload, status, sent_at
 - `uploads` — scenario_id, phase, content_hash, status, created_at
 
+
+### Status dos cenários
+-Todo cenário deverá ter um status : criado | importado | enviado para fila | processando | processado com sucesso ou processado com erro.
+
+- esse status deverá ser persistido no banco e os serviços devem se cominicar e atulizar o status para o front end assim que acontecer, um emaul deve ser enviado para os colaboradores do cenário a cada atualização
+
+
+### Função de calendario do cenário task-05
+- Para cada cenário deve ser associado um calendario, onde ele poderá colocar datas limites para cada etapa, criar o backend esaa tabela e no front um modal com um datekeper onde o usuário seleciona um dia e relaciona a uma etapa do fluxo e escolhe quantos dias antes o email de atenção será enviado para os participantes do cenário.
+- na tela do cenário devemos ter um botão "consultar calendario" onde será exibido esse calendario com todos os eventos cadastrados.
+

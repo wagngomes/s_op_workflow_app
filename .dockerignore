@@ -1,0 +1,21 @@
+# node_modules de todos os pacotes
+node_modules
+api_node/node_modules
+front/node_modules
+contracts/node_modules
+shared/node_modules
+
+# build outputs
+api_node/dist
+front/.next
+front/out
+
+# dev
+**/.env
+**/.env.local
+**/.env.*.local
+
+# misc
+**/*.log
+**/.DS_Store
+**/Thumbs.db

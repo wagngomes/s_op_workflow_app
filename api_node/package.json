@@ -4,8 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "tsx watch src/index.ts",
-    "dev:worker": "tsx watch src/worker.ts",
+    "dev": "dotenv -e .env -- tsx watch src/index.ts",
+    "dev:worker": "dotenv -e .env -- tsx watch src/worker.ts",
     "build": "tsc",
     "start": "node dist/index.js",
     "start:worker": "node dist/worker.js",
@@ -13,21 +13,22 @@
     "db:generate": "prisma generate"
   },
   "dependencies": {
-    "fastify": "^5.2.0",
-    "@fastify/cors": "^10.0.2",
-    "@fastify/multipart": "^9.0.1",
-    "zod": "^3.23.8",
-    "@prisma/client": "^6.2.0",
-    "amqplib": "^0.10.4",
     "@aws-sdk/client-s3": "^3.726.0",
     "@aws-sdk/s3-request-presigner": "^3.726.0",
-    "better-auth": "^1.2.0"
+    "@fastify/cors": "^10.0.2",
+    "@fastify/multipart": "^9.0.1",
+    "@prisma/client": "^6.2.0",
+    "amqplib": "^0.10.4",
+    "better-auth": "^1.2.0",
+    "fastify": "^5.2.0",
+    "zod": "^3.23.8"
   },
   "devDependencies": {
-    "typescript": "^5.5.0",
-    "tsx": "^4.19.0",
-    "@types/node": "^22.0.0",
     "@types/amqplib": "^0.10.5",
-    "prisma": "^6.2.0"
+    "@types/node": "^22.0.0",
+    "dotenv-cli": "^11.0.0",
+    "prisma": "^6.2.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.5.0"
   }
 }

@@ -1,29 +1,39 @@
 FROM node:22-alpine AS base
-RUN npm install -g pnpm
+RUN corepack enable
 
-# Dependências
+# ── deps: instala só as deps do front ────────────────────────────────────────
 FROM base AS deps
 WORKDIR /app
-COPY package.json pnpm-lock.yaml* ./
-RUN pnpm install --frozen-lockfile
+COPY pnpm-workspace.yaml package.json pnpm-lock.yaml ./
+COPY front/package.json     ./front/
+COPY api_node/package.json  ./api_node/
+COPY contracts/package.json ./contracts/
+COPY shared/package.json    ./shared/
+RUN pnpm install --frozen-lockfile --filter front
 
-# Build
+# ── builder: compila Next.js ──────────────────────────────────────────────────
 FROM base AS builder
 WORKDIR /app
-COPY --from=deps /app/node_modules ./node_modules
-COPY . .
+COPY --from=deps /app/node_modules       ./node_modules
+COPY --from=deps /app/front/node_modules ./front/node_modules
+# workspace config necessário para o pnpm 11 encontrar allowBuilds
+COPY pnpm-workspace.yaml package.json ./
+COPY front/ ./front/
 ENV NEXT_TELEMETRY_DISABLED=1
+WORKDIR /app/front
 RUN pnpm build
 
-# Runner
+# ── runner: imagem final enxuta ───────────────────────────────────────────────
 FROM node:22-alpine AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN addgroup --system --gid 1001 nodejs && adduser --system --uid 1001 nextjs
-COPY --from=builder /app/.next/standalone ./
-COPY --from=builder /app/.next/static ./.next/static
+# outputFileTracingRoot aponta para a raiz do workspace, então o standalone
+# espelha essa estrutura: server.js fica em front/server.js
+COPY --from=builder /app/front/.next/standalone      ./
+COPY --from=builder /app/front/.next/static          ./front/.next/static
 USER nextjs
 EXPOSE 3000
 ENV PORT=3000
-CMD ["node", "server.js"]
+CMD ["node", "front/server.js"]

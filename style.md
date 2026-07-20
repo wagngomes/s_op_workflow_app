@@ -438,3 +438,31 @@ npx shadcn@latest add button card badge input table dialog select tabs avatar sh
  Aplicar scrollbar customizada no globals.css
  Adicionar as animações ao globals.css
  Testar dark mode (opcional — projeto usa light mode como padrão corporativo)
+
+ ## header - task-01
+ - criar o header para as paginas privadas com o nome a esquerda e a direita o avatar de usuário e o link para sair da aplicação , que redireciona para a pagina de login.
+
+ ## Pagina principal- task -02
+ - quando entramos com email e senha, vamos estar na pagina principal, ela deve ter uma tabela de todos os cenários referentes aquele usuário , tanto cenários que ele criou quanto cenáros que ele foi inserido como colaborador ou aprovador , essa tabela deve ter os campos id | nome do cenário | criado por | data de criação | status atual | e um action campo com 3 actions buttons , excluir, enviar para fila de processamento e analisar.
+ - no campo do status do cenário colocar uma badge.
+ - essa tabela pega do meio para a parte inferior da tela e deve ter paginação na busca de cenários (20)
+ - e deve ter o botão para inserir um novo cenário
+
+  ## Pagina de detalhe do cenário task-03
+  - ao clicar no action button analisar, o usuário deve ser encaminhado para a pagina de detalhe do cenário , onde é possível ver dados sobre o cenário importado como :
+  -numero de linhas,
+  - numero de itens diferentes unicos 
+  - numero de cds diferentes, 
+  - um grafico de barras por mes , mostrando o total vendido em quantidade de cada mês importado.
+  - o mesmo gráfico por BU
+  - além de uma tabela com os dados de importação, essa tabela tera as mesmas colunas da planilha iportada , paginada em 50 itens
+
+  ## Pagina de detalhe do cenário task-04
+  - Na pagina de detalhe do cenário , abaixo do nome do cenário ,vamos criar uma imagem de um workflow , uma linha ligando todas as etapas e ele deverá estar indicando a estapa atual do cenário, crie uma imagem moderna que remeta a tecnologia , como as usadas para acompanhar status dos pedidos dentro de um e-comerce, no workflow embaixo de cada etapara deve mostrar quem executou e a data.
+  - Os nomes dos componetes do cenários e seus roles devem aparecer tabm.
+  - O grafico de quantidade mês ficou estreito, pode deixar ele com a largura total ali da div e reajustar o grafico das bUs junto com os cards, considere as melhores praticas de layout e preste tenção aos alinhamentos.
+
+  - Na tabela dos dados imprtados colocar os filtro de códifo de itens.
+  - outro ponto, use um pouco de shadow nos cards , graficos tabelas , em todos os componentes para dar um efeito.
+
+  - No canto direto deixe uma coluna de mensagens , será um chat assincrono do cenário, crie a tabela no banco para salvar as mensagens e as rotas necessárias, nesse chat os colaboradores cadastrados vão poder deixar mesnagens , como um chat mesmo com o nome e a hora da mensagem,

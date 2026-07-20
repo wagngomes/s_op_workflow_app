@@ -1,5 +1,7 @@
 import { createChannel, setupQueues } from './lib/queue.js'
 import { startImportConsumer } from './consumers/import.consumer.js'
+import { startOutboxWorker } from './workers/outbox.worker.js'
+import { startCalendarReminderWorker } from './workers/calendar-reminder.worker.js'
 import { prisma } from './lib/db.js'
 
 async function main(): Promise<void> {
@@ -8,6 +10,8 @@ async function main(): Promise<void> {
   const channel = await createChannel()
   await setupQueues(channel)
   await startImportConsumer(channel)
+  startOutboxWorker()
+  startCalendarReminderWorker()
 
   console.log('[worker] Ready. Waiting for messages.')
 

@@ -19,6 +19,7 @@ model User {
   image         String?
   createdAt     DateTime
   updatedAt     DateTime
+  role          String    @default("USER")
 
   sessions      Session[]
   accounts      Account[]
@@ -30,6 +31,9 @@ model User {
   triggeredForecasts ForecastJob[]
   createdSnapshots   Snapshot[]
   createdEvents      Event[]
+  statusLogs         ScenarioStatusLog[]
+  messages           ScenarioMessage[]
+  calendarEvents     ScenarioCalendarEvent[]
 
   @@map("users")
 }
@@ -96,8 +100,8 @@ model RolePermission {
   id       String  @id @default(uuid())
   roleId   String
   role     Role    @relation(fields: [roleId], references: [id], onDelete: Cascade)
-  resource String  // ex: 'forecast', 'consensus', 'upload', 'approval'
-  action   String  // ex: 'trigger', 'edit', 'approve', 'view'
+  resource String
+  action   String
   allowed  Boolean @default(true)
 
   @@unique([roleId, resource, action])
@@ -109,13 +113,16 @@ model RolePermission {
 // ─────────────────────────────────────────────
 
 model Item {
-  id          String   @id @default(uuid())
-  code        String   @unique
+  id          String      @id @default(uuid())
+  code        String      @unique
   description String?
+  supplier    String?
+  unitValue   Decimal?    @db.Decimal(18, 4)
   family      String?
-  active      Boolean  @default(true)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  routing     ItemRouting @default(STATISTICAL)
+  active      Boolean     @default(true)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
 
   @@map("items")
 }
@@ -135,16 +142,16 @@ model DistributionCenter {
 // ─────────────────────────────────────────────
 
 model Scenario {
-  id             String         @id @default(uuid())
-  name           String
-  description    String?
-  status         ScenarioStatus @default(DRAFT)
-  createdById    String
-  createdBy      User           @relation("ScenarioCreator", fields: [createdById], references: [id])
-  // Configuração do AutoTS — parametrizável pelo usuário
-  forecastConfig Json           @default("{\"forecast_length\":12,\"num_validations\":3,\"drop_most_recent\":true,\"max_generations\":5}")
-  createdAt      DateTime       @default(now())
-  updatedAt      DateTime       @updatedAt
+  id                    String         @id @default(uuid())
+  name                  String
+  description           String?
+  status                ScenarioStatus @default(DRAFT)
+  createdById           String
+  createdBy             User           @relation("ScenarioCreator", fields: [createdById], references: [id])
+  forecastConfig        Json           @default("{\"forecast_length\":12,\"num_validations\":3,\"drop_most_recent\":true,\"max_generations\":5}")
+  shortHistoryThreshold Int            @default(3)
+  createdAt             DateTime       @default(now())
+  updatedAt             DateTime       @updatedAt
 
   members          ScenarioMember[]
   phases           ScenarioPhase[]
@@ -154,6 +161,10 @@ model Scenario {
   uploads          Upload[]
   events           Event[]
   proportionRatios ProportionRatio[]
+  factDemand       FactDemand[]
+  statusLogs       ScenarioStatusLog[]
+  messages         ScenarioMessage[]
+  calendarEvents   ScenarioCalendarEvent[]
 
   @@map("scenarios")
 }
@@ -185,6 +196,30 @@ model ScenarioPhase {
 }
 
 // ─────────────────────────────────────────────
+// FATO DE DEMANDA HISTÓRICA
+// ─────────────────────────────────────────────
+
+model FactDemand {
+  id           String    @id @default(uuid())
+  scenarioId   String
+  itemCode     String
+  businessUnit String
+  divisao      String
+  centro       String
+  periodDate   DateTime
+  quantity     Decimal   @db.Decimal(18, 4)
+  importJobId  String
+  createdAt    DateTime  @default(now())
+  scenario     Scenario  @relation(fields: [scenarioId], references: [id])
+  importJob    ImportJob @relation(fields: [importJobId], references: [id])
+
+  @@unique([scenarioId, itemCode, businessUnit, divisao, centro, periodDate])
+  @@index([scenarioId, itemCode])
+  @@index([scenarioId, periodDate])
+  @@map("fact_demand")
+}
+
+// ─────────────────────────────────────────────
 // SNAPSHOTS IMUTÁVEIS
 // ─────────────────────────────────────────────
 
@@ -193,7 +228,6 @@ model Snapshot {
   scenarioId  String
   stage       SnapshotStage
   status      SnapshotStatus @default(PENDING)
-  // nível em que o forecast foi calculado + método de desagregação
   metadata    Json?
   createdById String
   createdAt   DateTime       @default(now())
@@ -212,7 +246,7 @@ model Event {
   scenarioId  String
   type        EventType
   scope       EventScope
-  scopeValue  String?    // nome da BU ou família quando scope != GLOBAL
+  scopeValue  String?
   startDate   DateTime
   endDate     DateTime
   magnitude   Float
@@ -236,7 +270,7 @@ model ProportionRatio {
   businessUnit String
   divisao      String
   centro       String
-  proportion   Float    // 0.0 a 1.0 — dentro do total Cia do item
+  proportion   Float
   windowMonths Int
   calculatedAt DateTime @default(now())
   scenario     Scenario @relation(fields: [scenarioId], references: [id])
@@ -250,18 +284,19 @@ model ProportionRatio {
 // ─────────────────────────────────────────────
 
 model ImportJob {
-  id             String    @id @default(uuid())
+  id             String       @id @default(uuid())
   scenarioId     String
   idempotencyKey String
   fileKey        String
-  status         JobStatus @default(PENDING)
+  status         JobStatus    @default(PENDING)
   uploadedById   String
-  errorMessage   String?
+  errorMessage   String?      @db.Text
   startedAt      DateTime?
   finishedAt     DateTime?
-  createdAt      DateTime  @default(now())
-  scenario       Scenario  @relation(fields: [scenarioId], references: [id])
-  uploadedBy     User      @relation(fields: [uploadedById], references: [id])
+  createdAt      DateTime     @default(now())
+  scenario       Scenario     @relation(fields: [scenarioId], references: [id])
+  uploadedBy     User         @relation(fields: [uploadedById], references: [id])
+  factDemand     FactDemand[]
 
   @@unique([scenarioId, idempotencyKey])
   @@map("import_jobs")
@@ -364,13 +399,50 @@ model ForecastItemStats {
 }
 
 // ─────────────────────────────────────────────
+// CHAT & AUDITORIA
+// ─────────────────────────────────────────────
+
+model ScenarioStatusLog {
+  id          String          @id @default(uuid())
+  scenarioId  String
+  fromStatus  ScenarioStatus?
+  toStatus    ScenarioStatus
+  changedById String
+  changedAt   DateTime        @default(now())
+  scenario    Scenario        @relation(fields: [scenarioId], references: [id], onDelete: Cascade)
+  changedBy   User            @relation(fields: [changedById], references: [id])
+
+  @@index([scenarioId, changedAt])
+  @@map("scenario_status_logs")
+}
+
+model ScenarioMessage {
+  id         String   @id @default(uuid())
+  scenarioId String
+  userId     String
+  content    String   @db.Text
+  createdAt  DateTime @default(now())
+  scenario   Scenario @relation(fields: [scenarioId], references: [id], onDelete: Cascade)
+  user       User     @relation(fields: [userId], references: [id])
+
+  @@index([scenarioId, createdAt])
+  @@map("scenario_messages")
+}
+
+// ─────────────────────────────────────────────
 // ENUMS
 // ─────────────────────────────────────────────
+
+enum ItemRouting {
+  STATISTICAL
+  NEW_PRODUCT
+}
 
 enum ScenarioStatus {
   DRAFT
   IMPORTING
   IMPORTED
+  IMPORT_ERROR
   FORECASTING
   FORECASTED
   PENDING_APPROVAL
@@ -448,4 +520,20 @@ enum OutboxStatus {
   PENDING
   SENT
   FAILED
+}
+
+model ScenarioCalendarEvent {
+  id                 String    @id @default(uuid())
+  scenarioId         String
+  scenario           Scenario  @relation(fields: [scenarioId], references: [id], onDelete: Cascade)
+  stage              String
+  dueDate            DateTime
+  reminderDaysBefore Int       @default(3)
+  note               String?
+  reminderSentAt     DateTime?
+  createdAt          DateTime  @default(now())
+  createdById        String
+  createdBy          User      @relation(fields: [createdById], references: [id])
+
+  @@map("scenario_calendar_events")
 }

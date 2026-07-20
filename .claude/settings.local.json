@@ -1,0 +1,7 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell(docker exec s_op_workflow_app-worker_node-1 sh -c \"head -60 /app/api_node/dist/consumers/import.consumer.js\" 2>&1)"
+    ]
+  }
+}
