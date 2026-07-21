@@ -10,7 +10,7 @@ import {
   ArrowLeft, Upload, BarChart2, Package, Layers, Send,
   CheckCircle2, AlertCircle, Clock, Users, X, TriangleAlert,
   FileText, Calculator, ThumbsUp, MessageSquare, Handshake,
-  Globe, Activity, Milestone, Flag, CalendarDays,
+  Globe, Activity, Milestone, Flag, CalendarDays, BrainCircuit,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import {
@@ -21,12 +21,14 @@ import {
   type ImportJobStatus,
 } from '@/lib/api'
 import { CalendarModal } from '@/components/CalendarModal'
+import { ForecastModal } from '@/components/ForecastModal'
 
 // ─── Labels & badges ──────────────────────────────────────────────────────────
 
 const STATUS_LABEL: Record<string, string> = {
   DRAFT: 'Rascunho', IMPORTING: 'Importando', IMPORTED: 'Importado',
   IMPORT_ERROR: 'Erro na importação', FORECASTING: 'Calculando', FORECASTED: 'Calculado',
+  FORECAST_ERROR: 'Erro na previsão',
   PENDING_APPROVAL: 'Aguard. aprovação', COLLABORATION: 'Colaboração',
   CONSENSUS: 'Consenso', APPROVED: 'Aprovado', PUBLISHED: 'Publicado',
   MEASURING: 'Apurando', CLOSED: 'Encerrado',
@@ -38,7 +40,8 @@ const STATUS_BADGE: Record<string, string> = {
   IMPORTED: 'bg-emerald-100 text-emerald-700',
   IMPORT_ERROR: 'bg-red-100 text-red-700',
   FORECASTING: 'bg-yellow-100 text-yellow-700',
-  FORECASTED: 'bg-yellow-100 text-yellow-700',
+  FORECASTED: 'bg-emerald-100 text-emerald-700',
+  FORECAST_ERROR: 'bg-red-100 text-red-700',
   PENDING_APPROVAL: 'bg-orange-100 text-orange-700',
   COLLABORATION: 'bg-purple-100 text-purple-700',
   CONSENSUS: 'bg-purple-100 text-purple-700',
@@ -65,7 +68,7 @@ const ROLE_BADGE: Record<string, string> = {
 const STAGES = [
   { id: 'CREATED',     label: 'Criado',            icon: Flag,          statuses: ['DRAFT'] },
   { id: 'IMPORT',      label: 'Importação',        icon: FileText,      statuses: ['IMPORTING','IMPORTED','IMPORT_ERROR'] },
-  { id: 'FORECAST',    label: 'Previsão',          icon: Calculator,    statuses: ['FORECASTING','FORECASTED'] },
+  { id: 'FORECAST',    label: 'Previsão',          icon: Calculator,    statuses: ['FORECASTING','FORECASTED','FORECAST_ERROR'] },
   { id: 'APPROVAL',    label: 'Aprovação Interna', icon: ThumbsUp,      statuses: ['PENDING_APPROVAL'] },
   { id: 'COLLAB',      label: 'Colaboração',       icon: MessageSquare, statuses: ['COLLABORATION'] },
   { id: 'CONSENSUS',   label: 'Consenso',          icon: Handshake,     statuses: ['CONSENSUS'] },
@@ -84,7 +87,7 @@ function getStageState(stageStatuses: readonly string[], currentStatus: string):
   const currentIdx = order.indexOf(currentStatus)
 
   if (stageStatuses.includes(currentStatus)) {
-    return currentStatus === 'IMPORT_ERROR' ? 'error' : 'active'
+    return currentStatus === 'IMPORT_ERROR' || currentStatus === 'FORECAST_ERROR' ? 'error' : 'active'
   }
 
   const stageIdxes = stageStatuses.map((s) => order.indexOf(s))
@@ -540,6 +543,7 @@ export default function ScenarioDetailPage({
   const [mounted, setMounted] = useState(false)
   const [importModal, setImportModal] = useState<'none' | 'warn' | 'upload'>('none')
   const [showCalendar, setShowCalendar] = useState(false)
+  const [showForecast, setShowForecast] = useState(false)
 
   useEffect(() => setMounted(true), [])
 
@@ -629,6 +633,15 @@ export default function ScenarioDetailPage({
             <CalendarDays size={15} />
             Calendário
           </button>
+          {hasData && (
+            <button
+              onClick={() => setShowForecast(true)}
+              className="flex items-center gap-2 rounded-(--radius) border border-(--border) bg-(--card) text-(--foreground) px-4 py-2 text-sm font-medium hover:bg-(--muted) transition-colors"
+            >
+              <BrainCircuit size={15} />
+              Previsão
+            </button>
+          )}
           <button
             onClick={handleImportClick}
             className="flex items-center gap-2 rounded-(--radius) bg-(--primary) text-(--primary-foreground) px-4 py-2 text-sm font-medium hover:opacity-90 transition-opacity"
@@ -856,6 +869,17 @@ export default function ScenarioDetailPage({
           scenarioId={scenarioId}
           scenarioName={scenario.name}
           onClose={() => setShowCalendar(false)}
+        />
+      )}
+
+      {showForecast && (
+        <ForecastModal
+          scenarioId={scenarioId}
+          onClose={() => setShowForecast(false)}
+          onSuccess={() => {
+            setShowForecast(false)
+            void getScenarioDetail(scenarioId).then(setScenario)
+          }}
         />
       )}
     </div>

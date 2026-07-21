@@ -8,6 +8,7 @@ const STATUS_LABEL: Record<string, string> = {
   IMPORT_ERROR: 'Erro na importação',
   FORECASTING: 'Calculando previsão',
   FORECASTED: 'Previsão calculada',
+  FORECAST_ERROR: 'Erro no cálculo de previsão',
   PENDING_APPROVAL: 'Aguardando aprovação',
   COLLABORATION: 'Em colaboração',
   CONSENSUS: 'Em consenso',

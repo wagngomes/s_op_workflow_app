@@ -12,6 +12,7 @@ import { itemsRoutes } from './routes/items.js'
 import { usersRoutes } from './routes/users.js'
 import { distributionCentersRoutes } from './routes/distribution-centers.js'
 import { calendarRoutes } from './routes/calendar.js'
+import { makeForecastRoutes } from './routes/forecast.js'
 
 const app = Fastify({ logger: true })
 
@@ -42,6 +43,7 @@ const start = async () => {
     await app.register(usersRoutes, { prefix: '/v1' })
     await app.register(distributionCentersRoutes, { prefix: '/v1' })
     await app.register(calendarRoutes, { prefix: '/v1' })
+    await app.register(makeForecastRoutes(channel), { prefix: '/v1' })
 
     await app.listen({ port: 3001, host: '0.0.0.0' })
   } catch (err) {

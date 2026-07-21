@@ -418,6 +418,83 @@ export async function updateUserRole(userId: string, role: 'ADMIN' | 'USER'): Pr
   return res.json() as Promise<UserRecord>
 }
 
+// ─── Forecast ─────────────────────────────────────────────────────────────────
+
+export interface ForecastParams {
+  forecastLength: number
+  historyMonths: number | null
+  numValidations: number
+  modelList: string[]
+}
+
+export interface ForecastJobRef {
+  job_id: string
+  status: string
+}
+
+export interface ForecastRunStats {
+  totalItems: number
+  itemsOk: number
+  itemsFailed: number
+  processingSeconds: number
+  forecastLength: number
+  autotsVersion: string
+}
+
+export interface ForecastJob {
+  id: string
+  status: string
+  errorMessage: string | null
+  startedAt: string | null
+  finishedAt: string | null
+  createdAt: string
+  params: Record<string, unknown>
+  runStats: ForecastRunStats | null
+}
+
+export interface ForecastItemStat {
+  itemCode: string
+  modelUsed: string
+  mape: number | null
+  mae: number | null
+  smape: number | null
+  seriesLength: number
+  hadError: boolean
+  errorMessage: string | null
+}
+
+export async function triggerForecast(scenarioId: string, params: ForecastParams): Promise<ForecastJobRef> {
+  const res = await apiFetch(`${API_BASE}/scenarios/${scenarioId}/forecast`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(params),
+  })
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}))
+    throw new Error((err as { message?: string }).message ?? `Erro ao disparar forecast: ${res.status}`)
+  }
+  return res.json() as Promise<ForecastJobRef>
+}
+
+export async function getForecastJob(scenarioId: string, jobId: string): Promise<ForecastJob> {
+  const res = await apiFetch(`${API_BASE}/scenarios/${scenarioId}/forecast/jobs/${jobId}`)
+  if (!res.ok) throw new Error(`Job não encontrado: ${res.status}`)
+  return res.json() as Promise<ForecastJob>
+}
+
+export async function getLatestForecastJob(scenarioId: string): Promise<ForecastJob | null> {
+  const res = await apiFetch(`${API_BASE}/scenarios/${scenarioId}/forecast/latest`)
+  if (res.status === 404) return null
+  if (!res.ok) throw new Error(`Erro ao carregar job: ${res.status}`)
+  return res.json() as Promise<ForecastJob>
+}
+
+export async function getForecastItemStats(scenarioId: string, jobId: string): Promise<ForecastItemStat[]> {
+  const res = await apiFetch(`${API_BASE}/scenarios/${scenarioId}/forecast/jobs/${jobId}/items`)
+  if (!res.ok) throw new Error(`Erro ao carregar estatísticas: ${res.status}`)
+  return res.json() as Promise<ForecastItemStat[]>
+}
+
 // ─── Messages ─────────────────────────────────────────────────────────────────
 
 export async function listMessages(scenarioId: string, page = 1, limit = 50): Promise<MessagesPage> {

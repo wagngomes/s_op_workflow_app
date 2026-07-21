@@ -57,6 +57,14 @@ export async function downloadObjectToBuffer(fileKey: string): Promise<Buffer> {
   return Buffer.concat(chunks)
 }
 
+export async function putObject(
+  key: string,
+  body: Buffer | string,
+  contentType = 'application/octet-stream',
+): Promise<void> {
+  await s3Internal.send(new PutObjectCommand({ Bucket: BUCKET, Key: key, Body: body, ContentType: contentType }))
+}
+
 export async function getPresignedUploadUrl(
   fileKey: string,
   expiresIn = 3600,

@@ -126,14 +126,13 @@ services:
       api_node:
         condition: service_healthy
 
-  # ── Etapa 4: worker Python (AutoTS) — ainda não implementado ──────────────
+  # ── Etapa 4: worker Python (AutoTS) ──────────────────────────────────────
 
   worker_python:
     build:
       context: ./api_python
       dockerfile: Dockerfile
     restart: unless-stopped
-    profiles: ["python"]
     environment:
       RABBITMQ_URL: amqp://sop:sop@rabbitmq:5672
       DATABASE_URL: postgresql://sop:sop@postgres:5432/sop

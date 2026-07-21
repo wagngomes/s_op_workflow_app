@@ -303,17 +303,19 @@ model ImportJob {
 }
 
 model ForecastJob {
-  id             String    @id @default(uuid())
-  scenarioId     String
-  idempotencyKey String
-  status         JobStatus @default(PENDING)
-  triggeredById  String
-  errorMessage   String?
-  startedAt      DateTime?
-  finishedAt     DateTime?
-  createdAt      DateTime  @default(now())
-  scenario       Scenario  @relation(fields: [scenarioId], references: [id])
-  triggeredBy    User      @relation(fields: [triggeredById], references: [id])
+  id              String    @id @default(uuid())
+  scenarioId      String
+  idempotencyKey  String
+  status          JobStatus @default(PENDING)
+  triggeredById   String
+  params          Json      @default("{}")
+  historyFileKey  String?   @map("history_file_key")
+  errorMessage    String?
+  startedAt       DateTime?
+  finishedAt      DateTime?
+  createdAt       DateTime  @default(now())
+  scenario        Scenario  @relation(fields: [scenarioId], references: [id])
+  triggeredBy     User      @relation(fields: [triggeredById], references: [id])
 
   runStats  ForecastRunStats?
   itemStats ForecastItemStats[]
@@ -445,6 +447,7 @@ enum ScenarioStatus {
   IMPORT_ERROR
   FORECASTING
   FORECASTED
+  FORECAST_ERROR
   PENDING_APPROVAL
   COLLABORATION
   CONSENSUS
