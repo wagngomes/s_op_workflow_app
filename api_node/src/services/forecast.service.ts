@@ -1,5 +1,6 @@
 import { randomUUID, createHash } from 'crypto'
 import type { Channel } from 'amqplib'
+import { Prisma } from '@prisma/client'
 import { prisma } from '../lib/db.js'
 import { publish, QUEUES } from '../lib/queue.js'
 import { putObject } from '../lib/storage.js'
@@ -201,4 +202,69 @@ export async function getForecastItemStats(scenarioId: string, jobId: string) {
     },
     orderBy: { itemCode: 'asc' },
   })
+}
+
+export async function getForecastChartData(
+  scenarioId: string,
+  jobId: string,
+  filters: { itemCode?: string; bu?: string; cd?: string } = {},
+) {
+  const { itemCode, bu, cd } = filters
+  const itemFilter = itemCode ? Prisma.sql`AND "itemCode" = ${itemCode}` : Prisma.empty
+  const buFilter   = bu       ? Prisma.sql`AND "businessUnit" = ${bu}`   : Prisma.empty
+  const cdFilter   = cd       ? Prisma.sql`AND "centro" = ${cd}`         : Prisma.empty
+
+  const historical = await prisma.$queryRaw<Array<{ period: string; quantity: number }>>`
+    SELECT
+      TO_CHAR("periodDate", 'YYYY-MM') AS period,
+      SUM(quantity)::float              AS quantity
+    FROM fact_demand
+    WHERE "scenarioId" = ${scenarioId}
+    ${itemFilter}
+    ${buFilter}
+    ${cdFilter}
+    GROUP BY "periodDate"
+    ORDER BY "periodDate"
+  `
+
+  const forecastItemFilter = itemCode ? Prisma.sql`AND "itemCode" = ${itemCode}` : Prisma.empty
+
+  const forecast = await prisma.$queryRaw<Array<{ period: string; quantity: number }>>`
+    SELECT
+      period,
+      SUM(quantity)::float AS quantity
+    FROM forecast_values
+    WHERE "forecastJobId" = ${jobId}
+      AND "scenarioId"    = ${scenarioId}
+    ${forecastItemFilter}
+    GROUP BY period
+    ORDER BY period
+  `
+
+  return { historical, forecast }
+}
+
+export async function getForecastChartFilters(scenarioId: string) {
+  const [items, bus, cds] = await Promise.all([
+    prisma.$queryRaw<Array<{ itemCode: string }>>`
+      SELECT DISTINCT "itemCode" FROM fact_demand
+      WHERE "scenarioId" = ${scenarioId}
+      ORDER BY "itemCode"
+    `,
+    prisma.$queryRaw<Array<{ bu: string }>>`
+      SELECT DISTINCT "businessUnit" AS bu FROM fact_demand
+      WHERE "scenarioId" = ${scenarioId}
+      ORDER BY bu
+    `,
+    prisma.$queryRaw<Array<{ cd: string }>>`
+      SELECT DISTINCT "centro" AS cd FROM fact_demand
+      WHERE "scenarioId" = ${scenarioId}
+      ORDER BY cd
+    `,
+  ])
+  return {
+    items: items.map((r) => r.itemCode),
+    bus:   bus.map((r) => r.bu),
+    cds:   cds.map((r) => r.cd),
+  }
 }

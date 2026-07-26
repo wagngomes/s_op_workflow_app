@@ -317,8 +317,9 @@ model ForecastJob {
   scenario        Scenario  @relation(fields: [scenarioId], references: [id])
   triggeredBy     User      @relation(fields: [triggeredById], references: [id])
 
-  runStats  ForecastRunStats?
-  itemStats ForecastItemStats[]
+  runStats       ForecastRunStats?
+  itemStats      ForecastItemStats[]
+  forecastValues ForecastValues[]
 
   @@unique([scenarioId, idempotencyKey])
   @@map("forecast_jobs")
@@ -364,6 +365,20 @@ model Outbox {
 // ─────────────────────────────────────────────
 // MÉTRICAS DO FORECAST
 // ─────────────────────────────────────────────
+
+model ForecastValues {
+  id            String      @id @default(uuid())
+  forecastJobId String
+  scenarioId    String
+  itemCode      String
+  period        String
+  quantity      Float
+  createdAt     DateTime    @default(now())
+  forecastJob   ForecastJob @relation(fields: [forecastJobId], references: [id])
+
+  @@unique([forecastJobId, itemCode, period])
+  @@map("forecast_values")
+}
 
 model ForecastRunStats {
   id                String      @id @default(uuid())

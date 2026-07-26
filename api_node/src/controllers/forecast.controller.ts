@@ -7,12 +7,14 @@ import {
   getForecastJob,
   getLatestForecastJob,
   getForecastItemStats,
+  getForecastChartData,
+  getForecastChartFilters,
 } from '../services/forecast.service.js'
 
 const VALID_MODELS = [
-  'Naive', 'SeasonalNaive', 'AverageValueNaive', 'LastValueNaive',
-  'ETS', 'ARIMA', 'Croston', 'GLM',
-  'ARDL', 'UnobservedComponents', 'DatepartRegression', 'FBProphet',
+  'ConstantNaive', 'LastValueNaive', 'AverageValueNaive', 'SeasonalNaive',
+  'ETS', 'ARIMA', 'GLS', 'GLM', 'Theta',
+  'ARDL', 'DatepartRegression', 'WindowRegression', 'UnobservedComponents', 'FBProphet',
 ] as const
 
 const triggerSchema = z.object({
@@ -83,6 +85,40 @@ export function makeForecastController(channel: Channel) {
 
       const stats = await getForecastItemStats(request.params.scenarioId, request.params.jobId)
       return reply.status(200).send(stats)
+    },
+
+    async getChartData(
+      request: FastifyRequest<{
+        Params: { scenarioId: string; jobId: string }
+        Querystring: { item?: string; bu?: string; cd?: string }
+      }>,
+      reply: FastifyReply,
+    ) {
+      const session = await getSession(request)
+      if (!session) return reply.status(401).send({ error: 'UNAUTHORIZED' })
+
+      const { item, bu, cd } = request.query
+      const chartFilters: { itemCode?: string; bu?: string; cd?: string } = {}
+      if (item) chartFilters.itemCode = item
+      if (bu)   chartFilters.bu = bu
+      if (cd)   chartFilters.cd = cd
+      const data = await getForecastChartData(
+        request.params.scenarioId,
+        request.params.jobId,
+        chartFilters,
+      )
+      return reply.status(200).send(data)
+    },
+
+    async getChartFilters(
+      request: FastifyRequest<{ Params: { scenarioId: string } }>,
+      reply: FastifyReply,
+    ) {
+      const session = await getSession(request)
+      if (!session) return reply.status(401).send({ error: 'UNAUTHORIZED' })
+
+      const filters = await getForecastChartFilters(request.params.scenarioId)
+      return reply.status(200).send(filters)
     },
   }
 }

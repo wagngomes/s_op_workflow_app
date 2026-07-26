@@ -82,7 +82,8 @@ def run_forecast(file_key: str, scenario_id: str, job_id: str, params: dict, dow
 
     # 3. Pivota para formato wide (datas × itens)
     df_wide = df.pivot_table(index="period", columns="item_code", values="quantity", aggfunc="sum", fill_value=0)
-    df_wide.index = pd.DatetimeIndex(df_wide.index).to_period("M").to_timestamp("M").normalize()
+    # to_timestamp() sem arg usa início do período (1º do mês) → alinha com asfreq("MS")
+    df_wide.index = pd.DatetimeIndex(df_wide.index).to_period("M").to_timestamp()
     df_wide = df_wide.sort_index().asfreq("MS", fill_value=0)
 
     all_items = list(df_wide.columns)
@@ -128,6 +129,13 @@ def run_forecast(file_key: str, scenario_id: str, job_id: str, params: dict, dow
     forecast_file_key = f"scenarios/{scenario_id}/jobs/{job_id}/forecast.parquet"
     upload_fn(forecast_file_key, buf)
 
+    # 6. Extrai valores previstos por item×período para persistência no banco
+    forecast_values: list[tuple[str, str, float]] = []
+    for col in full_forecast.columns:
+        item_code = str(col)
+        for period, qty in full_forecast[col].items():
+            forecast_values.append((item_code, str(period), max(0.0, float(qty))))
+
     elapsed = time.time() - t0
     items_ok = total_items - items_failed
 
@@ -153,5 +161,6 @@ def run_forecast(file_key: str, scenario_id: str, job_id: str, params: dict, dow
     return {
         "run_stats": run_stats,
         "item_stats": item_stats,
+        "forecast_values": forecast_values,
         "forecast_file_key": forecast_file_key,
     }

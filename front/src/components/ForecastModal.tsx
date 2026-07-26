@@ -13,49 +13,51 @@ const MODEL_GROUPS: { group: string; models: ModelDef[] }[] = [
   {
     group: 'Naives',
     models: [
-      { id: 'Naive', label: 'Naive', desc: 'Último valor observado' },
-      { id: 'SeasonalNaive', label: 'Seasonal Naive', desc: 'Mesmo período do ano anterior' },
-      { id: 'AverageValueNaive', label: 'Average Value', desc: 'Média histórica simples' },
-      { id: 'LastValueNaive', label: 'Last Value Naive', desc: 'Variação sobre o último valor' },
+      { id: 'ConstantNaive',     label: 'Constant Naive',   desc: 'Média global constante — referência base' },
+      { id: 'LastValueNaive',    label: 'Last Value Naive',  desc: 'Último valor observado repetido' },
+      { id: 'AverageValueNaive', label: 'Average Value',     desc: 'Média histórica simples' },
+      { id: 'SeasonalNaive',     label: 'Seasonal Naive',    desc: 'Mesmo período do ano anterior' },
     ],
   },
   {
     group: 'Estatísticos Clássicos',
     models: [
-      { id: 'ETS', label: 'ETS', desc: 'Suavização exponencial com tendência e sazonalidade' },
+      { id: 'ETS',   label: 'ETS',   desc: 'Suavização exponencial com tendência e sazonalidade' },
       { id: 'ARIMA', label: 'ARIMA', desc: 'Auto-regressivo integrado de médias móveis' },
-      { id: 'Croston', label: 'Croston', desc: 'Demanda intermitente (SKUs de cauda longa)' },
-      { id: 'GLM', label: 'GLM', desc: 'Regressão linear generalizada' },
+      { id: 'GLS',   label: 'GLS',   desc: 'Mínimos quadrados generalizados' },
+      { id: 'GLM',   label: 'GLM',   desc: 'Regressão linear generalizada' },
+      { id: 'Theta', label: 'Theta', desc: 'Método Theta — bom desempenho em séries curtas' },
     ],
   },
   {
     group: 'Estatísticos Avançados',
     models: [
-      { id: 'ARDL', label: 'ARDL', desc: 'Auto-regressivo com variáveis exógenas' },
-      { id: 'UnobservedComponents', label: 'Unobserved Components', desc: 'Decomposição estado-espaço' },
+      { id: 'ARDL',               label: 'ARDL',               desc: 'Auto-regressivo com variáveis exógenas' },
       { id: 'DatepartRegression', label: 'Datepart Regression', desc: 'Regressão sobre componentes de data' },
+      { id: 'WindowRegression',   label: 'Window Regression',   desc: 'Regressão em janela deslizante' },
+      { id: 'UnobservedComponents', label: 'Unobserved Components', desc: 'Decomposição estado-espaço' },
     ],
   },
   {
     group: 'Pesados',
     models: [
-      { id: 'FBProphet', label: 'FB Prophet', desc: 'Prophet do Meta — excelente para sazonalidade múltipla, porém mais lento', heavy: true },
+      { id: 'FBProphet', label: 'FB Prophet', desc: 'Prophet do Meta — ótima sazonalidade múltipla, porém mais lento', heavy: true },
     ],
   },
 ]
 
 const PRESETS: Record<string, string[]> = {
-  FAST:     ['Naive', 'SeasonalNaive', 'AverageValueNaive', 'ETS'],
-  BALANCED: ['Naive', 'SeasonalNaive', 'ETS', 'ARIMA', 'Croston'],
-  COMPLETE: ['Naive', 'SeasonalNaive', 'ETS', 'ARIMA', 'Croston', 'GLM', 'ARDL', 'DatepartRegression'],
+  FAST:     ['ConstantNaive', 'LastValueNaive', 'AverageValueNaive', 'SeasonalNaive'],
+  BALANCED: ['ConstantNaive', 'LastValueNaive', 'AverageValueNaive', 'SeasonalNaive', 'ETS', 'ARIMA'],
+  COMPLETE: ['ConstantNaive', 'LastValueNaive', 'AverageValueNaive', 'SeasonalNaive', 'ETS', 'ARIMA', 'GLM', 'ARDL', 'DatepartRegression'],
 }
 
 type Preset = 'FAST' | 'BALANCED' | 'COMPLETE' | 'CUSTOM'
 
 const PRESET_META: { id: Preset; label: string; desc: string; icon: React.ReactNode }[] = [
-  { id: 'FAST',     label: 'Rápido',     icon: <Zap size={14} />,      desc: 'Naive + ETS — ideal para testar o pipeline' },
-  { id: 'BALANCED', label: 'Balanceado', icon: <BarChart2 size={14} />, desc: '+ ARIMA, Croston — boa acurácia, tempo razoável' },
-  { id: 'COMPLETE', label: 'Completo',   icon: <Cpu size={14} />,       desc: '+ GLM, ARDL, Datepart — máxima cobertura' },
+  { id: 'FAST',     label: 'Rápido',     icon: <Zap size={14} />,      desc: '4 Naives — ideal para testar o pipeline rapidamente' },
+  { id: 'BALANCED', label: 'Balanceado', icon: <BarChart2 size={14} />, desc: 'Naives + ETS, ARIMA — boa acurácia, tempo razoável' },
+  { id: 'COMPLETE', label: 'Completo',   icon: <Cpu size={14} />,       desc: '+ GLM, ARDL, Datepart — máxima cobertura de modelos' },
   { id: 'CUSTOM',   label: 'Customizar', icon: <Settings2 size={14} />, desc: 'Escolha exatamente quais modelos rodar' },
 ]
 

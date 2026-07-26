@@ -495,6 +495,40 @@ export async function getForecastItemStats(scenarioId: string, jobId: string): P
   return res.json() as Promise<ForecastItemStat[]>
 }
 
+export interface ChartPoint { period: string; quantity: number }
+
+export interface ForecastChartData {
+  historical: ChartPoint[]
+  forecast: ChartPoint[]
+}
+
+export interface ForecastChartFilters {
+  items: string[]
+  bus: string[]
+  cds: string[]
+}
+
+export async function getForecastChartData(
+  scenarioId: string,
+  jobId: string,
+  filters: { item?: string; bu?: string; cd?: string } = {},
+): Promise<ForecastChartData> {
+  const params = new URLSearchParams()
+  if (filters.item) params.set('item', filters.item)
+  if (filters.bu)   params.set('bu',   filters.bu)
+  if (filters.cd)   params.set('cd',   filters.cd)
+  const qs = params.toString() ? `?${params.toString()}` : ''
+  const res = await apiFetch(`${API_BASE}/scenarios/${scenarioId}/forecast/jobs/${jobId}/chart${qs}`)
+  if (!res.ok) throw new Error(`Erro ao carregar dados do gráfico: ${res.status}`)
+  return res.json() as Promise<ForecastChartData>
+}
+
+export async function getForecastChartFilters(scenarioId: string): Promise<ForecastChartFilters> {
+  const res = await apiFetch(`${API_BASE}/scenarios/${scenarioId}/forecast/filters`)
+  if (!res.ok) throw new Error(`Erro ao carregar filtros: ${res.status}`)
+  return res.json() as Promise<ForecastChartFilters>
+}
+
 // ─── Messages ─────────────────────────────────────────────────────────────────
 
 export async function listMessages(scenarioId: string, page = 1, limit = 50): Promise<MessagesPage> {

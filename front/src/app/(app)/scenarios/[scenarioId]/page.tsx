@@ -633,13 +633,22 @@ export default function ScenarioDetailPage({
             <CalendarDays size={15} />
             Calendário
           </button>
-          {hasData && (
+          {scenario && ['FORECASTED','PENDING_APPROVAL','COLLABORATION','CONSENSUS','APPROVED','PUBLISHED','MEASURING','CLOSED'].includes(scenario.status) && (
+            <button
+              onClick={() => router.push(`/scenarios/${scenarioId}/forecast`)}
+              className="flex items-center gap-2 rounded-(--radius) border border-(--border) bg-(--card) text-(--foreground) px-4 py-2 text-sm font-medium hover:bg-(--muted) transition-colors"
+            >
+              <BrainCircuit size={15} />
+              Ver previsão
+            </button>
+          )}
+          {hasData && scenario && ['DRAFT','IMPORTING','IMPORTED','IMPORT_ERROR','FORECASTING','FORECASTED','FORECAST_ERROR'].includes(scenario.status) && (
             <button
               onClick={() => setShowForecast(true)}
               className="flex items-center gap-2 rounded-(--radius) border border-(--border) bg-(--card) text-(--foreground) px-4 py-2 text-sm font-medium hover:bg-(--muted) transition-colors"
             >
               <BrainCircuit size={15} />
-              Previsão
+              {scenario.status === 'FORECASTED' || scenario.status === 'FORECAST_ERROR' ? 'Recalcular' : 'Previsão'}
             </button>
           )}
           <button

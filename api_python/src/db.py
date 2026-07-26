@@ -16,6 +16,7 @@ def save_forecast_results(
     scenario_id: str,
     run_stats: dict,
     item_stats: list[dict],
+    forecast_values: list[tuple[str, str, float]] | None = None,
 ) -> None:
     """Persiste resultados em transação única: run_stats + item_stats + status do job + status do cenário + outbox."""
     import uuid
@@ -27,7 +28,7 @@ def save_forecast_results(
         cur.execute(
             """
             UPDATE forecast_jobs
-            SET status = 'DONE', finished_at = NOW()
+            SET status = 'DONE', "finishedAt" = NOW()
             WHERE id = %s AND status = 'RUNNING'
             """,
             (job_id,),
@@ -36,14 +37,14 @@ def save_forecast_results(
         cur.execute(
             """
             INSERT INTO forecast_run_stats
-              (id, forecast_job_id, scenario_id, total_items, items_ok, items_failed,
-               processing_seconds, forecast_length, autots_version, created_at)
+              (id, "forecastJobId", "scenarioId", "totalItems", "itemsOk", "itemsFailed",
+               "processingSeconds", "forecastLength", "autotsVersion", "createdAt")
             VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, NOW())
-            ON CONFLICT (forecast_job_id) DO UPDATE SET
-              total_items = EXCLUDED.total_items,
-              items_ok = EXCLUDED.items_ok,
-              items_failed = EXCLUDED.items_failed,
-              processing_seconds = EXCLUDED.processing_seconds
+            ON CONFLICT ("forecastJobId") DO UPDATE SET
+              "totalItems" = EXCLUDED."totalItems",
+              "itemsOk" = EXCLUDED."itemsOk",
+              "itemsFailed" = EXCLUDED."itemsFailed",
+              "processingSeconds" = EXCLUDED."processingSeconds"
             """,
             (
                 str(uuid.uuid4()),
@@ -63,10 +64,10 @@ def save_forecast_results(
                 cur,
                 """
                 INSERT INTO forecast_item_stats
-                  (id, forecast_job_id, scenario_id, item_code, model_used,
-                   mape, mae, smape, series_length, had_error, error_message, created_at)
+                  (id, "forecastJobId", "scenarioId", "itemCode", "modelUsed",
+                   mape, mae, smape, "seriesLength", "hadError", "errorMessage", "createdAt")
                 VALUES %s
-                ON CONFLICT (forecast_job_id, item_code) DO NOTHING
+                ON CONFLICT ("forecastJobId", "itemCode") DO NOTHING
                 """,
                 [
                     (
@@ -81,16 +82,31 @@ def save_forecast_results(
                         s.get("series_length", 0),
                         s.get("had_error", False),
                         s.get("error_message"),
-                        "NOW()",
                     )
                     for s in item_stats
                 ],
-                template="(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,NOW())",
+                template='(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,NOW())',
+            )
+
+        if forecast_values:
+            psycopg2.extras.execute_values(
+                cur,
+                """
+                INSERT INTO forecast_values
+                  (id, "forecastJobId", "scenarioId", "itemCode", period, quantity, "createdAt")
+                VALUES %s
+                ON CONFLICT ("forecastJobId", "itemCode", period) DO NOTHING
+                """,
+                [
+                    (str(uuid.uuid4()), job_id, scenario_id, item_code, period, quantity)
+                    for item_code, period, quantity in forecast_values
+                ],
+                template='(%s,%s,%s,%s,%s,%s,NOW())',
             )
 
         cur.execute(
             """
-            UPDATE scenarios SET status = 'FORECASTED', updated_at = NOW()
+            UPDATE scenarios SET status = 'FORECASTED', "updatedAt" = NOW()
             WHERE id = %s
             """,
             (scenario_id,),
@@ -98,7 +114,7 @@ def save_forecast_results(
 
         cur.execute(
             """
-            INSERT INTO outbox (id, event_type, payload, status, error_count, created_at)
+            INSERT INTO outbox (id, "eventType", payload, status, "errorCount", "createdAt")
             VALUES (%s, 'SCENARIO_STATUS_CHANGED', %s, 'PENDING', 0, NOW())
             """,
             (
@@ -125,7 +141,7 @@ def save_forecast_error(job_id: str, scenario_id: str, error_message: str) -> No
         cur.execute(
             """
             UPDATE forecast_jobs
-            SET status = 'FAILED', error_message = %s, finished_at = NOW()
+            SET status = 'FAILED', "errorMessage" = %s, "finishedAt" = NOW()
             WHERE id = %s AND status = 'RUNNING'
             """,
             (error_message[:2000], job_id),
@@ -133,7 +149,7 @@ def save_forecast_error(job_id: str, scenario_id: str, error_message: str) -> No
 
         cur.execute(
             """
-            UPDATE scenarios SET status = 'FORECAST_ERROR', updated_at = NOW()
+            UPDATE scenarios SET status = 'FORECAST_ERROR', "updatedAt" = NOW()
             WHERE id = %s
             """,
             (scenario_id,),
@@ -141,7 +157,7 @@ def save_forecast_error(job_id: str, scenario_id: str, error_message: str) -> No
 
         cur.execute(
             """
-            INSERT INTO outbox (id, event_type, payload, status, error_count, created_at)
+            INSERT INTO outbox (id, "eventType", payload, status, "errorCount", "createdAt")
             VALUES (%s, 'SCENARIO_STATUS_CHANGED', %s, 'PENDING', 0, NOW())
             """,
             (
@@ -164,7 +180,7 @@ def acquire_job_lock(job_id: str) -> str | None:
     try:
         cur = conn.cursor()
         cur.execute(
-            "SELECT status FROM forecast_jobs WHERE id = %s FOR UPDATE SKIP LOCKED",
+            'SELECT status FROM forecast_jobs WHERE id = %s FOR UPDATE SKIP LOCKED',
             (job_id,),
         )
         row = cur.fetchone()
@@ -174,18 +190,18 @@ def acquire_job_lock(job_id: str) -> str | None:
             return None
 
         status = row[0]
-        if status in ("RUNNING", "DONE", "FAILED"):
+        if status in ('RUNNING', 'DONE', 'FAILED'):
             conn.rollback()
             conn.close()
             return status
 
         cur.execute(
-            "UPDATE forecast_jobs SET status = 'RUNNING', started_at = NOW() WHERE id = %s",
+            'UPDATE forecast_jobs SET status = \'RUNNING\', "startedAt" = NOW() WHERE id = %s',
             (job_id,),
         )
         conn.commit()
         conn.close()
-        return "PENDING"
+        return 'PENDING'
     except Exception:
         conn.rollback()
         conn.close()

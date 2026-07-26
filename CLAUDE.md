@@ -162,3 +162,28 @@ Configurado no RabbitMQ via `x-dead-letter-exchange` + `x-message-ttl`, sem lóg
 - Para cada cenário deve ser associado um calendario, onde ele poderá colocar datas limites para cada etapa, criar o backend esaa tabela e no front um modal com um datekeper onde o usuário seleciona um dia e relaciona a uma etapa do fluxo e escolhe quantos dias antes o email de atenção será enviado para os participantes do cenário.
 - na tela do cenário devemos ter um botão "consultar calendario" onde será exibido esse calendario com todos os eventos cadastrados.
 
+### Tela da previsao calculada task-06
+
+- Na tela de detalhe do cenário quando ele ja estiver calculado, 
+vamos colocar um Icone habilitado que manda para essa nova tela.
+
+- Agora que conseguimos rodar um cenário, vamos criar a tela de validação da previsão, nessa tela coloque um gráfico de linha on teremos os meses no eixo x e os totais vendidos no eixo y, nesse gráfico juntamos o histórico e a previsão, e devemos poder filtar um produto ou uma bU, ou um CD , mas ele a principio vem com a visão ttal brasil.
+
+- devemos ter uma tabela com as colunas, essa tabela mostra os itesn visãoi CIa , ou seja não tem abertura de CDs ou Bus:
+    - codigo produto
+    - Descrição
+    - m-4 ( essa coluna é o quarto mes do histórico em relação ao mês referencia)
+    - m-3
+    - m-2
+    - m-1
+
+    exemplo: se estamos calculando a previsão para julho, agosto e setembro:
+    m-1 = junho
+    m-2 = maio
+    m-3 = abril
+    m-4 = março
+
+- vamos ter um botão "Aprovar cenário" que estará habiitado apenas para o aprovador de cenário.
+
+- Grafico do modelos estatisticos utilizados e a quantidade de itesn que focar calculados opr cada modelo
+

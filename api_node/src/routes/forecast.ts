@@ -22,5 +22,16 @@ export function makeForecastRoutes(channel: Channel) {
       '/scenarios/:scenarioId/forecast/jobs/:jobId/items',
       (req, rep) => ctrl.getItemStats(req, rep),
     )
+    app.get<{
+      Params: { scenarioId: string; jobId: string }
+      Querystring: { item?: string; bu?: string; cd?: string }
+    }>(
+      '/scenarios/:scenarioId/forecast/jobs/:jobId/chart',
+      (req, rep) => ctrl.getChartData(req, rep),
+    )
+    app.get<{ Params: { scenarioId: string } }>(
+      '/scenarios/:scenarioId/forecast/filters',
+      (req, rep) => ctrl.getChartFilters(req, rep),
+    )
   }
 }

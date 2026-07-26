@@ -61,6 +61,7 @@ def handle_forecast_job(
             scenario_id=scenario_id,
             run_stats=result["run_stats"],
             item_stats=result["item_stats"],
+            forecast_values=result.get("forecast_values"),
         )
         logger.info("[consumer] Job %s concluído com sucesso.", job_id)
     except Exception as exc:
